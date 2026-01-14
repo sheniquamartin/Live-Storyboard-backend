@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Storyboard</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+    }
+
+    header h1 {
+      font-size: 2.5em;
+      margin-bottom: 5px;
+    }
+
+    header p {
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 1.1em;
+    }
+
+    .breadcrumb {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 12px 20px;
+      border-radius: 6px;
+      color: white;
+      margin-bottom: 25px;
+      font-size: 0.95em;
+      backdrop-filter: blur(10px);
+    }
+
+    .breadcrumb button {
+      background: none;
+      border: none;
+      color: white;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0;
+      font-size: 1em;
+    }
+
+    .breadcrumb button:hover {
+      opacity: 0.8;
+    }
+
+    .breadcrumb span {
+      opacity: 0.8;
+      margin: 0 8px;
+    }
+
+    /* WORLDS VIEW */
+    .worlds-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .world-card {
+      background: white;
+      border-radius: 10px;
+      padding: 25px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      transition: all 0.3s;
+      border: 3px solid transparent;
+    }
+
+    .world-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+      border-color: #667eea;
+    }
+
+    .world-card h2 {
+      color: #667eea;
+      font-size: 1.8em;
+      margin-bottom: 10px;
+    }
+
+    .world-card p {
+      color: #666;
+      line-height: 1.6;
+      margin-bottom: 15px;
+    }
+
+    .card-meta {
+      color: #999;
+      font-size: 0.85em;
+    }
+
+    /* STORIES VIEW */
+    .stories-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .story-card {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      transition: all 0.3s;
+      border-left: 5px solid #764ba2;
+    }
+
+    .story-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .story-card h3 {
+      color: #764ba2;
+      font-size: 1.4em;
+      margin-bottom: 10px;
+    }
+
+    .story-card p {
+      color: #666;
+      font-size: 0.95em;
+      line-height: 1.5;
+    }
+
+    /* SCENES VIEW */
+    .scenes-container {
+      margin-bottom: 30px;
+    }
+
+    .scene-node {
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 15px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      border: 2px solid #e0e0e0;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    .scene-node:hover {
+      border-color: #667eea;
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .scene-node.active {
+      border-color: #667eea;
+      background: #f8f9ff;
+    }
+
+    .scene-header {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 12px;
+    }
+
+    .scene-number {
+      display: inline-block;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: bold;
+      font-size: 0.9em;
+      min-width: 50px;
+      text-align: center;
+    }
+
+    .scene-node h3 {
+      color: #667eea;
+      font-size: 1.3em;
+      flex: 1;
+      margin: 0;
+    }
+
+    .scene-node p {
+      color: #666;
+      line-height: 1.6;
+      font-size: 0.95em;
+      margin-bottom: 12px;
+    }
+
+    .scene-branches {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #e0e0e0;
+      font-size: 0.9em;
+      color: #999;
+    }
+
+    .branch-indicator {
+      display: inline-block;
+      background: #f0f0f0;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-right: 8px;
+      margin-top: 5px;
+    }
+
+    /* INTERACTION PANEL */
+    .interaction-panel {
+      background: white;
+      border-radius: 10px;
+      padding: 30px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      margin-bottom: 30px;
+    }
+
+    .interaction-panel h2 {
+      color: #667eea;
+      font-size: 2em;
+      margin-bottom: 10px;
+    }
+
+    .interaction-panel .scene-description {
+      color: #666;
+      font-size: 1.1em;
+      line-height: 1.6;
+      margin-bottom: 25px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #f0f0f0;
+    }
+
+    .input-section {
+      margin-bottom: 25px;
+    }
+
+    .input-section label {
+      display: block;
+      color: #667eea;
+      font-weight: 600;
+      margin-bottom: 10px;
+      font-size: 1.05em;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 12px 15px;
+      border: 2px solid #e0e0e0;
+      border-radius: 6px;
+      font-size: 1em;
+      transition: border-color 0.3s;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #667eea;
+      background: #f9f9ff;
+    }
+
+    button {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      border: none;
+      padding: 12px 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1em;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.2);
+      color: white;
+      margin-right: 10px;
+      margin-bottom: 10px;
+    }
+
+    button.secondary:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .response-box {
+      background: linear-gradient(135deg, #f0f0f0, #f9f9ff);
+      padding: 20px;
+      border-radius: 8px;
+      border-left: 5px solid #764ba2;
+      margin-top: 25px;
+    }
+
+    .response-label {
+      color: #667eea;
+      font-weight: 600;
+      margin-bottom: 10px;
+      font-size: 1.05em;
+    }
+
+    .response-text {
+      color: #333;
+      line-height: 1.8;
+      font-size: 1.05em;
+      margin-bottom: 10px;
+    }
+
+    .timestamp {
+      color: #999;
+      font-size: 0.85em;
+      margin-top: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: white;
+      padding: 60px 20px;
+    }
+
+    .empty-state h2 {
+      font-size: 1.5em;
+      margin-bottom: 15px;
+    }
+
+    .loading {
+      text-align: center;
+      color: white;
+      font-size: 1.2em;
+      padding: 40px;
+    }
+
+    .error {
+      background: #ff6b6b;
+      color: white;
+      padding: 15px 20px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      border-left: 5px solid #ff5252;
+    }
+
+    .back-button {
+      display: inline-block;
+      margin-bottom: 20px;
+    }
+
+    .hierarchy-breadcrumb {
+      font-size: 0.9em;
+      color: rgba(255, 255, 255, 0.7);
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎬 Live Storyboard</h1>
+      <p>Interactive Storytelling Platform</p>
+    </header>
+
+    <div class="breadcrumb">
+      <span id="breadcrumbText">Story Worlds</span>
+    </div>
+
+    <div id="content">
+      <div class="loading">Loading story worlds...</div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:3000";
+    let currentView = "worlds";
+    let selectedWorld = null;
+    let selectedStory = null;
+    let selectedScene = null;
+    let allScenes = [];
+
+    loadWorlds();
+
+    async function loadWorlds() {
+      currentView = "worlds";
+      updateBreadcrumb();
+      
+      try {
+        const response = await fetch(`${API_BASE}/worlds`);
+        const worlds = await response.json();
+
+        if (worlds.length === 0) {
+          showEmptyState("📭 No story worlds yet. Create one to get started!");
+          return;
+        }
+
+        displayWorlds(worlds);
+      } catch (error) {
+        showError("Failed to load worlds: " + error.message);
+      }
+    }
+
+    async function loadStories(worldId) {
+      currentView = "stories";
+      selectedWorld = worldId;
+      updateBreadcrumb();
+
+      try {
+        const response = await fetch(`${API_BASE}/stories?worldId=${worldId}`);
+        const stories = await response.json();
+
+        if (stories.length === 0) {
+          showEmptyState("📖 No stories in this world yet.");
+          return;
+        }
+
+        displayStories(stories);
+      } catch (error) {
+        showError("Failed to load stories: " + error.message);
+      }
+    }
+
+    async function loadScenes(storyId) {
+      currentView = "scenes";
+      selectedStory = storyId;
+      updateBreadcrumb();
+
+      try {
+        const response = await fetch(`${API_BASE}/scenes?storyId=${storyId}`);
+        allScenes = await response.json();
+
+        if (allScenes.length === 0) {
+          showEmptyState("🎞️ No scenes in this story yet.");
+          return;
+        }
+
+        displayScenes(allScenes);
+      } catch (error) {
+        showError("Failed to load scenes: " + error.message);
+      }
+    }
+
+    function selectScene(sceneId, sceneName) {
+      currentView = "interact";
+      selectedScene = sceneId;
+      updateBreadcrumb();
+      displayInteractionPanel(sceneId, sceneName);
+    }
+
+    function displayWorlds(worlds) {
+      const grid = worlds.map(world => `
+        <div class="world-card" onclick="loadStories(${world.id})">
+          <h2>${world.genre}</h2>
+          <p>${world.description}</p>
+          <div class="card-meta">Created: ${world.createdAt.split('T')[0]}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("content").innerHTML = `<div class="worlds-grid">${grid}</div>`;
+    }
+
+    function displayStories(stories) {
+      const grid = stories.map(story => `
+        <div class="story-card" onclick="loadScenes(${story.id})">
+          <h3>${story.title}</h3>
+          <p>${story.description || "No description provided"}</p>
+          <div class="card-meta">Created: ${story.createdAt.split('T')[0]}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("content").innerHTML = `
+        <div class="back-button">
+          <button class="secondary" onclick="loadWorlds()">← Back to Worlds</button>
+        </div>
+        <div class="stories-grid">${grid}</div>
+      `;
+    }
+
+    function displayScenes(scenes) {
+      const sceneCards = scenes.map(scene => {
+        const nextScenes = scene.nextSceneIds && scene.nextSceneIds.length > 0
+          ? `<div class="scene-branches">↳ Leads to ${scene.nextSceneIds.length} branch(es)</div>`
+          : '';
+
+        return `
+          <div class="scene-node" onclick="selectScene(${scene.id}, '${scene.title.replace(/'/g, "\\'")}')">
+            <div class="scene-header">
+              <div class="scene-number">Scene ${scene.sequenceNumber}</div>
+              <h3>${scene.title}</h3>
+            </div>
+            <p>${scene.description || scene.content || "No description"}</p>
+            ${nextScenes}
+          </div>
+        `;
+      }).join("");
+
+      document.getElementById("content").innerHTML = `
+        <div class="back-button">
+          <button class="secondary" onclick="loadStories(${selectedStory})">← Back to Stories</button>
+        </div>
+        <div class="scenes-container">${sceneCards}</div>
+      `;
+    }
+
+    function displayInteractionPanel(sceneId, sceneName) {
+      const scene = allScenes.find(s => s.id === sceneId);
+      const nextScenesInfo = scene && scene.nextSceneIds && scene.nextSceneIds.length > 0
+        ? `<p style="color: #999; margin-top: 10px;">This scene has ${scene.nextSceneIds.length} possible continuation(s)</p>`
+        : '';
+
+      const panel = `
+        <div class="back-button">
+          <button class="secondary" onclick="loadScenes(${selectedStory})">← Back to Scenes</button>
+        </div>
+        
+        <div class="interaction-panel">
+          <h2>${sceneName}</h2>
+          <div class="scene-description">
+            ${scene ? scene.description || scene.content : 'Loading scene...'}
+            ${nextScenesInfo}
+          </div>
+
+          <div class="input-section">
+            <label for="userInput">What do you do in this scene?</label>
+            <div class="input-group">
+              <input 
+                type="text" 
+                id="userInput" 
+                placeholder="Type your action or dialogue..."
+                onkeypress="if(event.key === 'Enter') sendInteraction(${sceneId})"
+              >
+              <button onclick="sendInteraction(${sceneId})">Send</button>
+            </div>
+          </div>
+
+          <div id="responseArea"></div>
+        </div>
+      `;
+
+      document.getElementById("content").innerHTML = panel;
+      setTimeout(() => document.getElementById("userInput").focus(), 100);
+    }
+
+    async function sendInteraction(sceneId) {
+      const input = document.getElementById("userInput").value.trim();
+      
+      if (!input) {
+        alert("Please type something before sending.");
+        return;
+      }
+
+      const responseArea = document.getElementById("responseArea");
+      responseArea.innerHTML = '<div class="loading">🤔 Generating response...</div>';
+
+      try {
+        const response = await fetch(`${API_BASE}/interact`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sceneId, input })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          responseArea.innerHTML = `
+            <div class="response-box">
+              <div class="response-label">✨ Scene Response:</div>
+              <div class="response-text">${result.response}</div>
+              <div class="timestamp">${new Date(result.timestamp).toLocaleTimeString()}</div>
+            </div>
+          `;
+          document.getElementById("userInput").value = "";
+        } else {
+          showError(result.error);
+        }
+      } catch (error) {
+        showError("Failed to send interaction: " + error.message);
+      }
+    }
+
+    function updateBreadcrumb() {
+      let breadcrumb = "Story Worlds";
+      if (currentView === "stories") {
+        breadcrumb = `<button onclick="loadWorlds()" style="background:none;border:none;color:white;cursor:pointer;text-decoration:underline;">Story Worlds</button> <span>/</span> Stories`;
+      } else if (currentView === "scenes") {
+        breadcrumb = `<button onclick="loadWorlds()" style="background:none;border:none;color:white;cursor:pointer;text-decoration:underline;">Story Worlds</button> <span>/</span> <button onclick="loadStories(${selectedWorld})" style="background:none;border:none;color:white;cursor:pointer;text-decoration:underline;">Stories</button> <span>/</span> Scenes`;
+      } else if (currentView === "interact") {
+        breadcrumb = `<button onclick="loadWorlds()" style="background:none;border:none;color:white;cursor:pointer;text-decoration:underline;">Worlds</button> <span>/</span> <button onclick="loadStories(${selectedWorld})" style="background:none;border:none;color:white;cursor:pointer;text-decoration:underline;">Stories</button> <span>/</span> <button onclick="loadScenes(${selectedStory})" style="background:none;border:none;color:white;cursor:pointer;text-decoration:underline;">Scenes</button> <span>/</span> Interact`;
+      }
+      document.getElementById("breadcrumbText").innerHTML = breadcrumb;
+    }
+
+    function showEmptyState(message) {
+      document.getElementById("content").innerHTML = `
+        <div class="empty-state">
+          <h2>${message}</h2>
+          <button onclick="loadWorlds()" style="margin-top: 30px;">← Back to Worlds</button>
+        </div>
+      `;
+    }
+
+    function showError(message) {
+      const errorDiv = `<div class="error">❌ ${message}</div>`;
+      const content = document.getElementById("content");
+      content.innerHTML = errorDiv + content.innerHTML;
+    }
+  </script>
+</body>
+</html>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      color: white;
+      margin-bottom: 40px;
+    }
+
+    h1 {
+      font-size: 2.5em;
+      margin-bottom: 10px;
+    }
+
+    .breadcrumb {
+      color: rgba(255, 255, 255, 0.8);
+      margin-bottom: 30px;
+      font-size: 0.95em;
+    }
+
+    .breadcrumb button {
+      background: none;
+      border: none;
+      color: rgba(255, 255, 255, 0.8);
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 0;
+    }
+
+    .breadcrumb button:hover {
+      color: white;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      cursor: pointer;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .card h3 {
+      color: #667eea;
+      margin-bottom: 10px;
+      font-size: 1.3em;
+    }
+
+    .card p {
+      color: #666;
+      font-size: 0.95em;
+      line-height: 1.5;
+      margin-bottom: 10px;
+    }
+
+    .card-meta {
+      color: #999;
+      font-size: 0.85em;
+      margin-top: 10px;
+    }
+
+    .scene-card {
+      border-left: 4px solid #667eea;
+    }
+
+    .scene-number {
+      display: inline-block;
+      background: #667eea;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 0.8em;
+      margin-bottom: 10px;
+    }
+
+    .interaction-panel {
+      background: white;
+      border-radius: 8px;
+      padding: 30px;
+      margin-top: 30px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .interaction-panel h2 {
+      color: #667eea;
+      margin-bottom: 15px;
+    }
+
+    .scene-context {
+      background: #f5f5f5;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      border-left: 4px solid #667eea;
+    }
+
+    .scene-context p {
+      color: #666;
+      margin: 5px 0;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 12px;
+      border: 2px solid #e0e0e0;
+      border-radius: 6px;
+      font-size: 1em;
+      transition: border-color 0.3s;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    button {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1em;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: #764ba2;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .response-box {
+      background: #f9f9f9;
+      padding: 15px;
+      border-radius: 6px;
+      border-left: 4px solid #764ba2;
+      margin-top: 20px;
+    }
+
+    .response-label {
+      color: #999;
+      font-size: 0.9em;
+      margin-bottom: 8px;
+    }
+
+    .response-text {
+      color: #333;
+      line-height: 1.6;
+      font-size: 1em;
+    }
+
+    .timestamp {
+      color: #999;
+      font-size: 0.8em;
+      margin-top: 10px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: white;
+      padding: 40px;
+    }
+
+    .loading {
+      text-align: center;
+      color: white;
+      font-size: 1.1em;
+    }
+
+    .error {
+      background: #ff6b6b;
+      color: white;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎬 Live Storyboard</h1>
+      <p style="color: rgba(255, 255, 255, 0.9);">Interactive storytelling platform</p>
+    </header>
+
+    <div class="breadcrumb">
+      <span id="breadcrumbText">Story Worlds</span>
+    </div>
+
+    <div id="content">
+      <div class="loading">Loading story worlds...</div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "http://localhost:3000";
+    let currentView = "worlds"; // worlds, stories, scenes, interact
+    let selectedWorld = null;
+    let selectedStory = null;
+    let selectedScene = null;
+
+    // Initialize
+    loadWorlds();
+
+    async function loadWorlds() {
+      currentView = "worlds";
+      updateBreadcrumb();
+      
+      try {
+        const response = await fetch(`${API_BASE}/worlds`);
+        const worlds = await response.json();
+
+        if (worlds.length === 0) {
+          showEmptyState("No story worlds yet. Create one to get started!");
+          return;
+        }
+
+        displayWorlds(worlds);
+      } catch (error) {
+        showError("Failed to load worlds: " + error.message);
+      }
+    }
+
+    async function loadStories(worldId) {
+      currentView = "stories";
+      selectedWorld = worldId;
+      updateBreadcrumb();
+
+      try {
+        const response = await fetch(`${API_BASE}/stories?worldId=${worldId}`);
+        const stories = await response.json();
+
+        if (stories.length === 0) {
+          showEmptyState("No stories in this world yet.");
+          return;
+        }
+
+        displayStories(stories);
+      } catch (error) {
+        showError("Failed to load stories: " + error.message);
+      }
+    }
+
+    async function loadScenes(storyId) {
+      currentView = "scenes";
+      selectedStory = storyId;
+      updateBreadcrumb();
+
+      try {
+        const response = await fetch(`${API_BASE}/scenes?storyId=${storyId}`);
+        const scenes = await response.json();
+
+        if (scenes.length === 0) {
+          showEmptyState("No scenes in this story yet.");
+          return;
+        }
+
+        displayScenes(scenes);
+      } catch (error) {
+        showError("Failed to load scenes: " + error.message);
+      }
+    }
+
+    function selectScene(sceneId, sceneName) {
+      currentView = "interact";
+      selectedScene = sceneId;
+      updateBreadcrumb();
+      displayInteractionPanel(sceneId, sceneName);
+    }
+
+    function displayWorlds(worlds) {
+      const grid = worlds.map(world => `
+        <div class="card" onclick="loadStories(${world.id})">
+          <h3>${world.genre}</h3>
+          <p>${world.description}</p>
+          <div class="card-meta">${world.createdAt.split('T')[0]}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("content").innerHTML = `<div class="grid">${grid}</div>`;
+    }
+
+    function displayStories(stories) {
+      const grid = stories.map(story => `
+        <div class="card" onclick="loadScenes(${story.id})">
+          <h3>${story.title}</h3>
+          <p>${story.description || "No description"}</p>
+          <div class="card-meta">${story.createdAt.split('T')[0]}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("content").innerHTML = `
+        <button onclick="loadWorlds()" style="margin-bottom: 20px;">← Back to Worlds</button>
+        <div class="grid">${grid}</div>
+      `;
+    }
+
+    function displayScenes(scenes) {
+      const grid = scenes.map(scene => `
+        <div class="card scene-card" onclick="selectScene(${scene.id}, '${scene.title.replace(/'/g, "\\'")}')">
+          <div class="scene-number">Scene ${scene.sequenceNumber}</div>
+          <h3>${scene.title}</h3>
+          <p>${scene.description || scene.content || "No description"}</p>
+          <div class="card-meta">${scene.createdAt.split('T')[0]}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("content").innerHTML = `
+        <button onclick="loadStories(${selectedStory})" style="margin-bottom: 20px;">← Back to Stories</button>
+        <div class="grid">${grid}</div>
+      `;
+    }
+
+    function displayInteractionPanel(sceneId, sceneName) {
+      const panel = `
+        <button onclick="loadScenes(${selectedStory})" style="margin-bottom: 20px;">← Back to Scenes</button>
+        
+        <div class="interaction-panel">
+          <h2>🎬 ${sceneName}</h2>
+          
+          <div class="scene-context">
+            <p><strong>Interact with this scene:</strong></p>
+            <p>Type your action or dialogue to see how the scene responds.</p>
+          </div>
+
+          <div class="input-group">
+            <input 
+              type="text" 
+              id="userInput" 
+              placeholder="What do you do or say in this scene?" 
+              onkeypress="if(event.key === 'Enter') sendInteraction(${sceneId})"
+            >
+            <button onclick="sendInteraction(${sceneId})">Send</button>
+          </div>
+
+          <div id="responseArea"></div>
+        </div>
+      `;
+
+      document.getElementById("content").innerHTML = panel;
+      document.getElementById("userInput").focus();
+    }
+
+    async function sendInteraction(sceneId) {
+      const input = document.getElementById("userInput").value.trim();
+      
+      if (!input) {
+        alert("Please type something before sending.");
+        return;
+      }
+
+      const responseArea = document.getElementById("responseArea");
+      responseArea.innerHTML = '<div class="loading">Generating response...</div>';
+
+      try {
+        const response = await fetch(`${API_BASE}/interact`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sceneId, input })
+        });
+
+        const result = await response.json();
+
+        if (response.ok) {
+          responseArea.innerHTML = `
+            <div class="response-box">
+              <div class="response-label">AI Response:</div>
+              <div class="response-text">${result.response}</div>
+              <div class="timestamp">${new Date(result.timestamp).toLocaleString()}</div>
+            </div>
+          `;
+          document.getElementById("userInput").value = "";
+        } else {
+          showError(result.error);
+        }
+      } catch (error) {
+        showError("Failed to send interaction: " + error.message);
+      }
+    }
+
+    function updateBreadcrumb() {
+      let breadcrumb = "Story Worlds";
+      if (currentView === "stories") {
+        breadcrumb = `<button onclick="loadWorlds()">Story Worlds</button> / Stories`;
+      } else if (currentView === "scenes") {
+        breadcrumb = `<button onclick="loadWorlds()">Story Worlds</button> / <button onclick="loadStories(${selectedWorld})">Stories</button> / Scenes`;
+      } else if (currentView === "interact") {
+        breadcrumb = `<button onclick="loadWorlds()">Story Worlds</button> / <button onclick="loadStories(${selectedWorld})">Stories</button> / <button onclick="loadScenes(${selectedStory})">Scenes</button> / Interact`;
+      }
+      document.getElementById("breadcrumbText").innerHTML = breadcrumb;
+    }
+
+    function showEmptyState(message) {
+      document.getElementById("content").innerHTML = `
+        <div class="empty-state">
+          <p>${message}</p>
+          <button onclick="loadWorlds()" style="margin-top: 20px;">← Back to Worlds</button>
+        </div>
+      `;
+    }
+
+    function showError(message) {
+      const errorDiv = `<div class="error">${message}</div>`;
+      document.getElementById("content").innerHTML = errorDiv + document.getElementById("content").innerHTML;
+    }
+  </script>
+</body>
+</html>

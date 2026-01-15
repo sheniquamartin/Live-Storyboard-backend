@@ -30,7 +30,7 @@ let sceneIdCounter = 1;
 
 // Home
 app.get("/", (req, res) => {
-  res.send("🎬 Live Storyboard backend is running");
+  res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 // Worlds endpoints
